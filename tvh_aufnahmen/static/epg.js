@@ -79,7 +79,7 @@ function evHtml(e,cont,spill){const a=`data-s="${e.start}" data-e="${e.stop}" da
   <b>${esc(e.title)}</b><div class="muted tt">${hm(e.start)}–${hm(e.stop)} · ${L('epg.cont')}</div>
   ${e.subtitle&&e.subtitle!=e.title?`<div class="st">${esc(e.subtitle)}</div>`:''}</div>`;
  return `<div class="ev${e.planned?' pl':''}${spill?' spill':''}" ${a}>
-  ${e.poster?`<img class="poster" src="${esc(e.poster.thumb)}" alt="" loading="lazy" hidden onerror="this.remove()" onload="clearTimeout(EPGSEAM);EPGSEAM=setTimeout(epgSeams,200)">`:''}
+  ${e.poster?`<img class="poster" src="${esc(appUrl(e.poster.thumb))}" alt="" loading="lazy" hidden onerror="this.remove()" onload="clearTimeout(EPGSEAM);EPGSEAM=setTimeout(epgSeams,200)">`:''}
   <b>${esc(e.title)}</b><div class="muted tt">${hm(e.start)}–${hm(e.stop)}${e.hd?' · HD':''}</div>
   ${e.subtitle&&e.subtitle!=e.title?`<div class="st">${esc(e.subtitle)}</div>`:''}${e.description?`<div class="ds" hidden>${esc(e.description)}</div>`:''}</div>`}
 function layoutEpg(){
@@ -169,7 +169,7 @@ function fillEpg(){if(EPGQ.trim().length>=2)return epgSearch(EPGFULL);  // Sucht
  const rows=BLOCKS.map(h=>{
   const cells=chans.map(c=>{const k=EPGS+'|'+h+'|'+c.uuid,all=cell[h+'|'+c.uuid]||[];const from=cellCut(all,k);return {k,all,from,cont:from?null:cont[h+'|'+c.uuid],list:EPGX.has(k)?all:all.slice(from,from+CELLMAX)}});
   return `<tr class="blkbar" id="bb${h}"><th colspan="${chans.length+1}"><div><span>${L('epg.block',{a:h,b:h+4})}</span></div></th></tr><tr id="blk${h}"><th class="tm"><div>${h}–${h+4}<br><span class="muted">${L('epg.oclock')}</span></div></th>${cells.map(x=>{const after=x.all.length-x.from-x.list.length;return `<td><div class="cell">${x.from?`<button class="b sec more first" onclick="epgMore('${x.k}')">+ ${L('epg.earlier',{n:x.from})}</button>`:''}${x.cont?evHtml(x.cont,h?'blank':'title',h<20&&!x.list.length&&x.cont.stop>blockAt(h+4)):''}${x.list.map((e,i)=>evHtml(e,false,h<20&&!after&&i==x.list.length-1&&e.stop>blockAt(h+4))).join('')}${after>0?`<button class="b sec more" onclick="epgMore('${x.k}')">+ ${L('epg.more',{n:after})}</button>`:''}</div></td>`}).join('')}</tr>`});
- $('#epgwrap').innerHTML=`<table class="epg"><thead><tr><th class="tm"></th>${chans.map(c=>`<th><div class="chh">${c.number?`<span class="chnr">${c.number}</span>`:''}${c.icon?`<img src="${c.icon}" alt="" loading="lazy">`:''}</div><div>${esc(c.name)}</div></th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
+ $('#epgwrap').innerHTML=`<table class="epg"><thead><tr><th class="tm"></th>${chans.map(c=>`<th><div class="chh">${c.number?`<span class="chnr">${c.number}</span>`:''}${c.icon?`<img src="${esc(appUrl(c.icon))}" alt="" loading="lazy">`:''}</div><div>${esc(c.name)}</div></th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
  epgHead();EPGCUT=cutSig();epgNow();layoutEpg();$('#epgwrap').onscroll=epgMark;epgMark()}
 // Fingerabdruck aller Ausschnitte – ändert er sich (die laufende Sendung ist aus dem Ausschnitt gewandert), neu zeichnen
 let EPGCUT='',EPGCELLS={};
@@ -189,7 +189,7 @@ async function showEvent(id){let e;try{e=await api('/api/epg/event?id='+id)}catc
  const wdv=(new Date(e.start*1000).getDay()+6)%7+1;
  EVENT=e;if(e.poster_pending)setTimeout(()=>eventPoster(e),1500);dialog(`<h2 style="margin:0 40px 4px 0">${esc(e.title)}</h2>${e.subtitle?`<div class="muted">${esc(e.subtitle)}</div>`:''}
  <p><b>${esc(e.channelName)}</b> · ${esc(wday(e.start))}, ${hm(e.start)}–${hm(e.stop)} (${Math.round((e.stop-e.start)/60)} min)${flags.length?' · '+flags.join(' · '):''}</p>
- ${e.image?`<img src="${esc(e.image)}" alt="" style="max-width:100%;max-height:220px;border-radius:6px">`:''}
+ ${e.image?`<img src="${esc(appUrl(e.image))}" alt="" style="max-width:100%;max-height:220px;border-radius:6px">`:''}
  <div id="evposter">${e.poster?posterFig(e.poster):e.poster_pending?`<figure class="wp muted" style="font-size:12px">${L('ev.searching_image')}</figure>`:''}</div>
  ${e.summary&&e.summary!=e.description?`<p><i>${esc(e.summary)}</i></p>`:''}<p style="white-space:pre-line">${esc(e.description||L('rec.no_desc'))}</p>
  ${extra.length?`<table>${extra.map(x=>`<tr><td class="muted">${x[0]}</td><td>${esc(x[1])}</td></tr>`).join('')}</table>`:''}
@@ -207,7 +207,7 @@ async function showEvent(id){let e;try{e=await api('/api/epg/event?id='+id)}catc
   ${idnodeForm(schema,{name:e.title,title:'^'+e.title.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$',channel:e.channelUuid,weekdays:[wdv]})}
   <div class="bar" style="margin-top:12px"><button class="b">${L('ev.series_create')}</button>${previewBtn}</div><div class="arprev"></div></form>`)}
 let EVENT=null;
-const posterFig=p=>`<figure class="wp"><a href="${esc(p.page)}" target="_blank" rel="noopener"><img src="${esc(p.thumb)}" alt="" onerror="this.closest('figure').remove()"></a><figcaption class="muted">${L('ev.image')}: <a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.caption)}${p.kind?' – '+L('ev.kind_'+p.kind):''}</a> (${p.src=='tvmaze'?'TVmaze':p.src=='trakt'?'Trakt':p.src=='wikidata'||String(p.thumb).includes('Special:FilePath')?'Wikidata':'Wikipedia'})</figcaption></figure>`;
+const posterFig=p=>`<figure class="wp"><a href="${esc(appUrl(p.page))}" target="_blank" rel="noopener"><img src="${esc(appUrl(p.thumb))}" alt="" onerror="this.closest('figure').remove()"></a><figcaption class="muted">${L('ev.image')}: <a href="${esc(appUrl(p.page))}" target="_blank" rel="noopener">${esc(p.caption)}${p.kind?' – '+L('ev.kind_'+p.kind):''}</a> (${p.src=='tvmaze'?'TVmaze':p.src=='trakt'?'Trakt':p.src=='wikidata'||String(p.thumb).includes('Special:FilePath')?'Wikidata':'Wikipedia'})</figcaption></figure>`;
 // Bild für die geöffnete Sendung: Der Server sucht es vorrangig, hier nachfragen, bis es da ist (max. 1 Minute)
 async function eventPoster(e,tries=0){if(EVENT!==e||!$('#dlg').open)return;
  let res;try{res=await api('/api/posters',{keys:[e.poster_key],urgent:true})}catch(err){return}
