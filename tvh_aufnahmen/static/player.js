@@ -91,7 +91,7 @@ function pPopout(){if(!PCUR)return;const v=$('#pv'),o=new URLSearchParams({w:Dat
  if(PCUR.live)h='play/'+PCUR.live;else{const t=Math.floor(POFF+(v?v.currentTime:0));PLAST.t=t;h='playrec/'+PCUR.rec+'/'+t;if(v&&v.paused)o.set('p',1)}
  if(PQ)o.set('q',PQ);if(PZ!='fit')o.set('z',PZ);
  if(v){if(v.muted)o.set('m',1);if(v.volume<1)o.set('v',v.volume.toFixed(2))}
- const w=window.open('/?'+o+'#'+h+'/popup','tvh-player','popup,width=1024,height=680');
+ const w=window.open(appUrl('/?'+o+'#'+h+'/popup'),'tvh-player','popup,width=1024,height=680');
  if(!w)return msg(L('pl.popout_blocked'));$('#dlg').close()}
 
 async function playLive(uuid){await qualities();const c=(LIVE&&LIVE.channels.find(x=>x.uuid==uuid))||(EPG&&EPG.channels.find(x=>x.uuid==uuid))||(S&&S.channels.find(x=>x.uuid==uuid))||{name:L('common.channel')};
