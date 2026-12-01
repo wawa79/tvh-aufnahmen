@@ -39,7 +39,7 @@ async function chTagToggle(i){const c=CHN[i],on=!c.tags.includes(CHTAG);
 function chDraw(){const g=$('#chgrid');if(!g)return;
  const cnt={};CHN.forEach(c=>{if(c.number)cnt[c.number]=(cnt[c.number]||0)+1});
  g.innerHTML=CHN.map((c,i)=>{const dup=cnt[c.number]>1;return `<div class="chtile${c.number!=c.orig?' moved':''}${c.enabled?'':' off'}${dup?' dup':''}${CHTAG&&c.tags.includes(CHTAG)?' inl':''}" data-i="${i}" title="${esc(c.name)}${c.enabled?'':' · '+L('common.disabled')}${dup?' · '+L('chn.dup'):''}">
-  ${chGap(i)}<span class="cn">${c.number||'–'}</span>${c.icon?`<img src="${c.icon}" alt="" loading="lazy" draggable="false">`:''}<span class="nm">${esc(c.name)}</span>
+  ${chGap(i)}<span class="cn">${c.number||'–'}</span>${c.icon?`<img src="${esc(appUrl(c.icon))}" alt="" loading="lazy" draggable="false">`:''}<span class="nm">${esc(c.name)}</span>
   ${c.number!=c.orig?`<s class="old">${c.orig||'–'}</s>`:''}</div>`}).join('');
  const n=CHN.filter(c=>c.number!=c.orig).length;
  $('#chsave').textContent=n?L('chn.save_n',{n}):L('chn.save');$('#chsave').disabled=!n;
