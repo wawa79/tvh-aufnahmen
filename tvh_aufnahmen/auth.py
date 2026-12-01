@@ -247,4 +247,3 @@ class Auth:
             return False
         good = hmac.new(self.secret(), ('%s|%d' % (path, exp)).encode(), hashlib.sha256).hexdigest()[:32]
         return exp > time.time() and hmac.compare_digest(good, sig or '')
-"
