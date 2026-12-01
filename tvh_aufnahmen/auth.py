@@ -127,7 +127,7 @@ class Auth:
 
     def user(self, handler):
         """Angemeldeter Benutzer dieser Anfrage oder None."""
-        m = re.search(r'(?:^|;\\s*)%s=([\\w-]+)' % COOKIE, handler.headers.get('Cookie') or '')
+        m = re.search(r'(?:^|;\s*)%s=([\w-]+)' % COOKIE, handler.headers.get('Cookie') or '')
         if not m:
             return None
         key = hashlib.sha256(m.group(1).encode()).hexdigest()
@@ -179,7 +179,7 @@ class Auth:
         return self.cookie(handler, token, SESSION_DAYS * 86400)
 
     def logout(self, handler):
-        m = re.search(r'(?:^|;\\s*)%s=([\\w-]+)' % COOKIE, handler.headers.get('Cookie') or '')
+        m = re.search(r'(?:^|;\s*)%s=([\w-]+)' % COOKIE, handler.headers.get('Cookie') or '')
         if m:
             with self.lock:
                 self.sessions.pop(hashlib.sha256(m.group(1).encode()).hexdigest(), None)
@@ -216,7 +216,7 @@ class Auth:
                 raise ValueError(_('srv.always_needs_login'))
             self.app.save(dict(self.app.cfg, auth_mode=req['mode']))
         elif action == 'set':
-            if not re.fullmatch(r'[\\w.@-]{1,40}', name):
+            if not re.fullmatch(r'[\w.@-]{1,40}', name):
                 raise ValueError(_('srv.bad_username'))
             if len(req.get('password') or '') < 8:
                 raise ValueError(_('srv.password_short'))
