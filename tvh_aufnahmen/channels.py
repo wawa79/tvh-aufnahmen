@@ -20,7 +20,7 @@ def channel_list(tvh):
         icon = re.fullmatch(r'imagecache/(\d+)', c.get('icon_public_url') or '')
         chans.append({'uuid': c['uuid'], 'name': c.get('name') or '', 'number': c.get('number') or 0,
                       'enabled': bool(c.get('enabled', True)),
-                      'icon': '/api/icon?id=' + icon.group(1) if icon else '',
+                      'icon': 'api/icon?id=' + icon.group(1) if icon else '',
                       'autorecs': autorecs.get(c['uuid'], []), 'tags': c.get('tags') or []})
     chans.sort(key=lambda c: (c['number'] or 1 << 30, c['name'].lower()))
     return {'channels': chans}

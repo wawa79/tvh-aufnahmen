@@ -98,7 +98,7 @@ async function playLive(uuid){await qualities();const c=(LIVE&&LIVE.channels.fin
  playerDialog(c.name,'Live',`<div class="bar" style="margin:8px 0 0">${qualSel()}<button class="b sec" onclick="playLive('${uuid}')">${L('pl.reload')}</button>
   <a class="b sec" style="text-decoration:none" href="${playHref(uuid)}" onclick="event.stopPropagation()">${L('pl.vlc')}</a>
   <button class="b sec" onclick="openTeletext('${uuid}','${esc(c.name).replace(/'/g,'')}')">${L('common.teletext')}</button>${subsBtn()}</div>`);PCUR={live:uuid};
- startPlayer(`/api/play-live?uuid=${uuid}&q=${encodeURIComponent(pq())}`,()=>playLive(uuid));
+ startPlayer(appUrl(`/api/play-live?uuid=${uuid}&q=${encodeURIComponent(pq())}`),()=>playLive(uuid));
  $('#pv').addEventListener('playing',()=>$('#pmsg').textContent='',{once:true})}
 
 // Weiterschauen: Der Stand wird in TVHeadend gespeichert (playposition/playcount – wie bei Kodi), alle 30 s,
@@ -117,14 +117,14 @@ async function playRec(uuid,from){await qualities();const r=R(uuid),dur=Math.max
   `<div class="pbar"><span id="ptime">0:00</span><span class="pseekw">${adMarks(uuid,dur)}<input type="range" id="pseek" data-uuid="${uuid}" min="0" max="${dur}" step="1" value="${POFF}"></span><span>${hms(dur)}</span></div>
   <div class="bar" style="margin:6px 0 0">${qualSel()}<button class="b sec" onclick="recJump('${uuid}',-300)">−5 min</button><button class="b sec" onclick="recJump('${uuid}',-30)">−30 s</button>
   <button class="b sec" onclick="recJump('${uuid}',30)">+30 s</button><button class="b sec" onclick="recJump('${uuid}',300)">+5 min</button>
-  <a class="b sec" style="text-decoration:none" href="/api/playlist?uuid=${uuid}" onclick="event.stopPropagation()">${L('pl.vlc')}</a>${subsBtn()}
+  <a class="b sec" style="text-decoration:none" href="${appUrl(`/api/playlist?uuid=${uuid}`)}" onclick="event.stopPropagation()">${L('pl.vlc')}</a>${subsBtn()}
   ${adBlocks(uuid).length?`<label class="chk" title="${L('ads.skip_tip')}"><input type="checkbox" ${store('adskip')!='off'?'checked':''} onchange="store('adskip',this.checked?'on':'off')"> ${L('ads.skip')}</label>`:''}</div>`);
   $('#pseek').addEventListener('change',e=>playRec(uuid,+e.target.value));
   PLAST={uuid,t:POFF,saved:r.pos};$('#dlg').addEventListener('close',()=>{if(PLAST.uuid==uuid&&PLAST.t>30)recSavePos(uuid,PLAST.t);if(cur=='rec')fillRecordings()},{once:true});
   $('#pseek').addEventListener('input',e=>$('#ptime').textContent=hms(+e.target.value));PCUR={rec:uuid}}
  $('#pmsg').textContent=L('pl.loading_from',{t:hms(POFF)});
  if(resume)$('#pmsg').innerHTML=`${L('pl.resume',{t:hms(resume)})} <button class="b sec sm" onclick="playRec('${uuid}',0)">${L('pl.from_start')}</button>`;
- startPlayer(`/api/play-rec?uuid=${uuid}&q=${encodeURIComponent(pq())}&t=${Math.floor(POFF)}`,()=>{const v=$('#pv');playRec(uuid,POFF+(v?v.currentTime:0))});
+ startPlayer(appUrl(`/api/play-rec?uuid=${uuid}&q=${encodeURIComponent(pq())}&t=${Math.floor(POFF)}`),()=>{const v=$('#pv');playRec(uuid,POFF+(v?v.currentTime:0))});
  $('#pv').addEventListener('playing',()=>{if(!resume)$('#pmsg').textContent='';else setTimeout(()=>{if($('#pmsg'))$('#pmsg').textContent=''},8000)},{once:true});
  $('#pv').addEventListener('ended',()=>recSavePos(uuid,dur,true),{once:true});
  PTIMER=setInterval(()=>{const v=$('#pv');if(!v)return clearInterval(PTIMER);const t=POFF+v.currentTime,s=$('#pseek');
@@ -153,4 +153,4 @@ if(HASH[0]=='playrec'&&HASH[1])addEventListener('load',async()=>{await READY;if(
 // Player-Fenster wird geschlossen (auch über das X des Browsers): Stand der Aufnahme noch sicher speichern
 if(POPUP)addEventListener('pagehide',()=>{if(!PCUR||!PCUR.rec||PLAST.uuid!=PCUR.rec||PLAST.t<=30)return;const r=R(PCUR.rec);if(!r)return;
  const done=PLAST.t>=(r.stop-r.start)*.95;
- fetch('/api/playpos',{method:'POST',keepalive:true,body:JSON.stringify({uuid:PCUR.rec,pos:done?0:Math.floor(PLAST.t),done})}).catch(()=>{})});
+ fetch(appUrl('/api/playpos'),{method:'POST',keepalive:true,body:JSON.stringify({uuid:PCUR.rec,pos:done?0:Math.floor(PLAST.t),done})}).catch(()=>{})});

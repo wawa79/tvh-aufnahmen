@@ -60,11 +60,11 @@ function fillRecordings(){const words=Q.toLowerCase().split(/\s+/).filter(Boolea
 const watched=r=>r.played>0||r.pos>(r.stop-r.start)*.9;
 const watchTag=r=>watched(r)?`<br><span class="tag ok">✓ ${L('rec.watched')}</span>`:r.pos>30?`<div class="rprog" title="${L('rec.resume_at',{t:Math.round(r.pos/60)})}"><div style="width:${Math.min(100,r.pos/Math.max(1,r.stop-r.start)*100)}%"></div></div>`:'';
 const recRow=r=>`<tr><td><input type="checkbox" class="cr" value="${r.uuid}"></td>
- <td><img class="thumb" src="/api/thumb?uuid=${r.uuid}&v=p20" alt="" loading="lazy" onerror="this.remove()" onclick="showThumb('${r.uuid}')" title="${L('rec.enlarge')}"><a class="rtitle" onclick="recInfo('${r.uuid}')" title="${L('rec.show_details')}">${esc(r.title)}</a>${r.subtitle?'<br><span class="muted">'+esc(r.subtitle.split('\n')[0])+'</span>':''}${r.status&&r.status!='Completed OK'?'<br><span class="tag">'+esc(r.status)+'</span>':''}${watchTag(r)}${adTag(r)}</td>
+ <td><img class="thumb" src="${appUrl(`/api/thumb?uuid=${r.uuid}&v=p20`)}" alt="" loading="lazy" onerror="this.remove()" onclick="showThumb('${r.uuid}')" title="${L('rec.enlarge')}"><a class="rtitle" onclick="recInfo('${r.uuid}')" title="${L('rec.show_details')}">${esc(r.title)}</a>${r.subtitle?'<br><span class="muted">'+esc(r.subtitle.split('\n')[0])+'</span>':''}${r.status&&r.status!='Completed OK'?'<br><span class="tag">'+esc(r.status)+'</span>':''}${watchTag(r)}${adTag(r)}</td>
  <td>${esc(r.channel)}<br><span class="muted">${fmt(r.start)}</span></td>
  <td>${mins(r)}<br><span class="muted">${gb(r.size)}</span></td>
- <td style="white-space:nowrap"><a class="b" style="text-decoration:none;display:inline-block" href="/api/download?uuid=${r.uuid}">${L('rec.download')}</a>
- <a class="b sec" style="text-decoration:none;display:inline-block" href="/api/playlist?uuid=${r.uuid}" data-playrec="${r.uuid}" title="${L('rec.play_tip')}">${L('common.play')}</a>
+ <td style="white-space:nowrap"><a class="b" style="text-decoration:none;display:inline-block" href="${appUrl(`/api/download?uuid=${r.uuid}`)}">${L('rec.download')}</a>
+ <a class="b sec" style="text-decoration:none;display:inline-block" href="${appUrl(`/api/playlist?uuid=${r.uuid}`)}" data-playrec="${r.uuid}" title="${L('rec.play_tip')}">${L('common.play')}</a>
  <button class="b sec" id="eb-${r.uuid}" onclick="editRec('${r.uuid}')">${L('common.edit')}</button>
  <button class="b bad" onclick="removeRec(['${r.uuid}'])" title="${L('rec.delete_tip')}">${L('common.delete')}</button></td></tr>
  <tr id="er-${r.uuid}" hidden><td colspan="5"></td></tr>`;
@@ -93,7 +93,7 @@ function removeSel(){removeRec([...document.querySelectorAll('.cr:checked')].map
 function upload(u){const f=$('#up-'+u).files[0];if(!f)return msg(L('rec.choose_file'));
  if(!confirm(L('rec.confirm_replace',{t:R(u).title,f:f.name,size:gb(f.size)})))return;
  const pr=$('#pr-'+u),x=new XMLHttpRequest();
- x.open('POST','/api/upload?uuid='+u+'&name='+encodeURIComponent(f.name));
+ x.open('POST',appUrl('/api/upload?uuid='+u+'&name='+encodeURIComponent(f.name)));
  x.upload.onprogress=e=>{if(e.lengthComputable)pr.textContent=L('bk.uploading',{p:Math.round(e.loaded/e.total*100)})};
  x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}
   if(x.status==200){pr.textContent='';msg(L('rec.replaced',{f:f.name}),true);load()}else{pr.textContent='';msg(j.error||L('common.error',{err:x.status}))}};
@@ -101,7 +101,7 @@ function upload(u){const f=$('#up-'+u).files[0];if(!f)return msg(L('rec.choose_f
  x.send(f)}
 // Vorschaubild vergrößert: großes Standbild (1280 px) im Fenster, mit Titel
 function showThumb(u){const r=R(u);dialog(`<h3 style="margin:0 90px 10px 0">${esc(r.title)}</h3>${r.subtitle?`<div class="muted" style="margin:-6px 0 10px">${esc(r.subtitle.split('\n')[0])}</div>`:''}
- <div class="bigthumb"><img src="/api/thumb?uuid=${u}&size=large&v=p20" alt="" onerror="this.parentNode.innerHTML='<p class=muted>${L('rec.no_image')}</p>'"><p class="muted">${L('rec.making_image')}</p></div>
+ <div class="bigthumb"><img src="${appUrl(`/api/thumb?uuid=${u}&size=large&v=p20`)}" alt="" onerror="this.parentNode.innerHTML='<p class=muted>${L('rec.no_image')}</p>'"><p class="muted">${L('rec.making_image')}</p></div>
  <p class="muted small">${esc(r.channel)} · ${fmt(r.start)} · ${mins(r)} · ${gb(r.size)}</p>`)}
 
 // ---------- Doppelte Aufnahmen ----------
@@ -148,14 +148,14 @@ function freeSum(){if(VIEW!='free')return;const d=S.disk,sel=[...document.queryS
 // ---------- Details einer Aufnahme ----------
 // In der Ansicht „Doppelte“: links die zu behaltende Fassung, rechts die angeklickte (bzw. die erste Kopie)
 function recCard(r,label,keep){return `<div class="rcard${keep?' keep':''}"><div class="rcard-h"><span class="tag ${keep?'keep':''}">${label}</span> <span class="tag">${isHD(r)?'HD':'SD'}</span></div>
- <img class="rthumb" src="/api/thumb?uuid=${r.uuid}&v=p20" alt="" onerror="this.remove()" onclick="showThumb('${r.uuid}')" title="${L('rec.enlarge')}">
+ <img class="rthumb" src="${appUrl(`/api/thumb?uuid=${r.uuid}&v=p20`)}" alt="" onerror="this.remove()" onclick="showThumb('${r.uuid}')" title="${L('rec.enlarge')}">
  <h3>${esc(r.title)}</h3>${r.subtitle&&r.subtitle!=r.title?`<div class="muted" style="white-space:pre-line">${esc(r.subtitle)}</div>`:''}
  <table class="kvt"><tr><td>${L('common.channel')}</td><td>${esc(r.channel)}</td></tr><tr><td>${L('rec.aired')}</td><td>${esc(wday(r.start))}, ${hm(r.start)}–${hm(r.stop)}</td></tr>
  <tr><td>${L('rec.duration')}</td><td>${mins(r)}</td></tr><tr><td>${L('common.size')}</td><td>${gb(r.size)} <span class="muted">(${(perMin(r)*8/60/1e6).toFixed(1)} Mbit/s)</span></td></tr>
  <tr><td>${L('common.file')}</td><td class="f">${esc(r.rel)}</td></tr>${r.status&&r.status!='Completed OK'?`<tr><td>${L('nav.status')}</td><td>${esc(r.status)}</td></tr>`:''}</table>
  <p style="white-space:pre-line">${esc(r.description||L('rec.no_desc'))}</p>
- <div class="bar" style="margin:0"><a class="b sec" style="text-decoration:none" href="/api/playlist?uuid=${r.uuid}" data-playrec="${r.uuid}">${L('common.play')}</a>
-  <a class="b sec" style="text-decoration:none" href="/api/download?uuid=${r.uuid}">${L('rec.download')}</a>
+ <div class="bar" style="margin:0"><a class="b sec" style="text-decoration:none" href="${appUrl(`/api/playlist?uuid=${r.uuid}`)}" data-playrec="${r.uuid}">${L('common.play')}</a>
+  <a class="b sec" style="text-decoration:none" href="${appUrl(`/api/download?uuid=${r.uuid}`)}">${L('rec.download')}</a>
   ${ADS&&ADS.available?(adOf(r.uuid)&&adOf(r.uuid).ads.length?`<button class="b sec" onclick="avidemuxProject('${r.uuid}')" title="${L('ads.adm_tip')}">✂ ${L('ads.adm')}</button>`:'')
    +(ADS.running==r.uuid||ADS.wanted.includes(r.uuid)?'':`<button class="b sec" onclick="adScan('${r.uuid}')">${adOf(r.uuid)?L('ads.rescan'):L('ads.scan')}</button>`):''}
   <button class="b sec" onclick="toggleWatched('${r.uuid}')">${watched(r)?L('rec.mark_unwatched'):L('rec.mark_watched')}</button>

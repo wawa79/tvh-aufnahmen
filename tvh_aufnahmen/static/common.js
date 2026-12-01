@@ -1,5 +1,8 @@
 // Gemeinsame Hilfsfunktionen, Laden der Daten und Reiter
 let S=null,Q='';
+// Préfixe de montage derrière un reverse proxy (ex. /tvrecorder).
+const APP_BASE=(()=>{const p=location.pathname;const i=p.lastIndexOf('/static/');return i>=0?p.slice(0,i):p.replace(/\/$/,'')})();
+const appUrl=p=>APP_BASE+p;
 // Sprache: T (gewählte Sprache) und TDE (Deutsch als Rückfall) liefert /lang.js vor allen Skripten.
 // L('schluessel',{n:3}) setzt Platzhalter {n} ein. Gewählt wird je Gerät über das Cookie „lang“.
 const L=(k,v)=>{let s=(window.T||{})[k]??(window.TDE||{})[k]??k;return v?s.replace(/\{(\w+)\}/g,(m,n)=>v[n]??m):s};
@@ -48,10 +51,10 @@ function toggleFullscreen(){const d=document,e=d.documentElement;
 document.addEventListener('fullscreenchange',fsState);document.addEventListener('webkitfullscreenchange',fsState);
 document.addEventListener('DOMContentLoaded',fsState);
 function cycleTheme(){const k=Object.keys(THEMES),t=store('theme')||'auto';store('theme',k[(k.indexOf(t)+1)%k.length]);applyTheme()}
-async function api(p,body){const r=await fetch(p,body?{method:'POST',body:JSON.stringify(body)}:{});const j=await r.json();
- if(r.status==401&&j.login&&!location.pathname.endsWith('login.html'))location.href='/static/login.html';  // Anmeldung nötig (von außen)
+async function api(p,body){const r=await fetch(appUrl(p),body?{method:'POST',body:JSON.stringify(body)}:{});const j=await r.json();
+ if(r.status==401&&j.login&&!location.pathname.endsWith('login.html'))location.href=appUrl('/static/login.html');  // Anmeldung nötig (von außen)
  if(!r.ok)throw new Error(j.error||r.status);return j}
-async function logout(){await api('/api/logout',{}).catch(()=>{});location.href='/static/login.html'}
+async function logout(){await api('/api/logout',{}).catch(()=>{});location.href=appUrl('/static/login.html')}
 async function load(){try{S=await api('/api/state');READY_OK()}catch(e){S=null;$('#info').textContent=L('common.error',{err:e.message});tab('config');msg(e.message);return}
  $('#info').textContent=L('nav.info',{dir:S.recdir,n:S.known_count});
  api('/api/me').then(m=>{if(m.me)$('#info').insertAdjacentHTML('beforeend',` · ${esc(m.me)} · <a href="#" onclick="logout();return false">${L('auth.logout')}</a>`)}).catch(()=>{});
@@ -128,6 +131,6 @@ const WD=['',...[0,1,2,3,4,5,6].map(i=>new Date(1970,0,5+i).toLocaleDateString(L
 let QUALS=null;
 async function qualities(){return QUALS||(QUALS=(await api('/api/qualities').catch(()=>({qualities:[]}))).qualities)}
 const quality=()=>store('quality')||'pass';
-const playHref=uuid=>`/api/channel-playlist?uuid=${uuid}`+(quality()!='pass'?'&profile='+encodeURIComponent(quality()):'');
+const playHref=uuid=>appUrl(`/api/channel-playlist?uuid=${uuid}`)+(quality()!='pass'?'&profile='+encodeURIComponent(quality()):'');
 
 const days=w=>!w||!w.length||w.length==7?L('common.daily'):w.map(d=>WD[d]).join(', ');
