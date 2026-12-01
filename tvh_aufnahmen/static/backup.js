@@ -14,7 +14,7 @@ function renderBackup(){
  <div class="wide"><button class="b bad">${L('bk.restore')}</button> <span id="rp" class="muted"></span></div></form>
  <h3>${L('bk.json')}</h3>
  <p class="muted">${L('bk.json_hint')}</p>
- <div class="bar"><a class="b" style="text-decoration:none" href="/api/export">${L('bk.export')}</a>
+ <div class="bar"><a class="b" style="text-decoration:none" href="${appUrl('/api/export')}">${L('bk.export')}</a>
  <label>${L('bk.import_file')} <input type="file" id="imf" accept=".json,application/json" onchange="importPreview()"></label></div>
  <div id="imp"></div>`;
  if(IMP)showImport(IMP.result,IMP.done);renderAutoBackup()}
@@ -44,7 +44,7 @@ async function backupNow(btn){btn.disabled=true;btn.textContent=L('bk.saving');
  try{const r=await api('/api/backup-now',{});msg(L('bk.done',{f:r.file,mb:(r.size/1048576).toFixed(1),amb:((r.archive||0)/1048576).toFixed(1)}),true)}catch(e){msg(e.message)}
  renderAutoBackup()}
 async function backupDownload(form){const f=Object.fromEntries(new FormData(form)),st=$('#bk');st.textContent=L('bk.creating');
- try{const r=await fetch('/api/backup',{method:'POST',body:JSON.stringify({password:f.password,epg:!!f.epg})});
+ try{const r=await fetch(appUrl('/api/backup'),{method:'POST',body:JSON.stringify({password:f.password,epg:!!f.epg})});
   if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||r.status)}
   const name=decodeURIComponent((r.headers.get('Content-Disposition')||'').split("''")[1]||'tvheadend-sicherung.tar.gz');
   const blob=await r.blob(),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
@@ -52,7 +52,7 @@ async function backupDownload(form){const f=Object.fromEntries(new FormData(form
  catch(e){st.textContent='';msg(e.message)}}
 function restoreUpload(force){const f=$('#rs').files[0];if(!f)return msg(L('bk.choose_file'));
  if(!force&&!confirm(L('bk.restore_confirm',{f:f.name})))return;
- const pr=$('#rp'),x=new XMLHttpRequest();x.open('POST','/api/restore'+(force?'?force=1':''));
+ const pr=$('#rp'),x=new XMLHttpRequest();x.open('POST',appUrl('/api/restore'+(force?'?force=1':'')));
  x.upload.onprogress=e=>{if(e.lengthComputable)pr.textContent=L('bk.uploading',{p:Math.round(e.loaded/e.total*100)})+(e.loaded==e.total?' – '+L('bk.restoring'):'')};
  x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}pr.textContent='';
   if(x.status!=200)return msg(j.error||L('common.error',{err:x.status}));
