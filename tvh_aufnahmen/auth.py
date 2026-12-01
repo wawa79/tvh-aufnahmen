@@ -1,15 +1,13 @@
 """Anmeldung für den Zugriff von außen.
 
 Benutzer mit Name und Passwort stehen in der Konfiguration („users“, Passwort als scrypt-Hash). Wann eine
-Anmeldung nötig ist, bestimmt „auth_mode“: off (nie), external (nur von außen – Heimnetz und VPN kommen
-ohne Anmeldung rein) oder always. Ohne Benutzer kommt von außen niemand herein.
+Anmeldung nötig ist, bestimmt „auth_mode“: off (nie), external (nur direkte Zugriffe aus dem Heimnetz
+ohne Anmeldung; jede Anfrage über einen vertrauenswürdigen Proxy benötigt eine Anmeldung) oder always.
+Ohne Benutzer kommt von außen niemand herein.
 
 Heimnetz: private IPv4-Adressen, IPv6 ULA (fc00::/7), Link-Local und die IPv6-Präfixe dieses Rechners.
-Läuft ein Proxy auf diesem Rechner (für HTTPS), sieht das Programm nur dessen Adresse 127.0.0.1 –
-dann zählt die letzte Adresse aus X-Forwarded-For, die der Proxy einträgt. Dasselbe gilt für Proxys auf
-anderen Rechnern, die in der Konfiguration unter „trusted_proxies“ stehen (z. B. ein Server, der über
-einen WireGuard-Tunnel hereinkommt); ein solcher Proxy selbst gilt nie als Heimnetz, auch wenn seine
-Adresse privat ist.
+Anfragen, die von einem unter „trusted_proxies“ eingetragenen Proxy kommen, gelten grundsätzlich als
+extern – unabhängig von der weitergeleiteten IP des ursprünglichen Clients.
 
 Sitzungen: zufälliges Token im Cookie (HttpOnly, SameSite=Lax), gespeichert wird nur sein SHA-256 – so
 überstehen Sitzungen einen Neustart, ohne dass die Datei zum Anmelden taugt. Nach MAX_FAILS Fehlversuchen
@@ -75,8 +73,7 @@ def plain_ip(text):
 
 
 def client_ip(handler, proxies=()):
-    """Absender der Anfrage und ob sie über einen Proxy kam. Bei einem Proxy auf diesem Rechner oder einem
-    eingetragenen (proxies) ist der letzte Eintrag in X-Forwarded-For der echte Absender."""
+    """Absender der Anfrage und ob sie über einen vertrauenswürdigen Proxy kam."""
     ip = plain_ip(handler.client_address[0])
     if ip.is_loopback or str(ip) in proxies:
         fwd = handler.headers.get('X-Forwarded-For')
@@ -121,14 +118,16 @@ class Auth:
         return set(self.app.cfg.get('trusted_proxies') or [])
 
     def is_local(self, handler):
-        ip = client_ip(handler, self.proxies)[0]
+        ip, via_proxy = client_ip(handler, self.proxies)
+        if via_proxy:
+            return False  # jede Anfrage über einen vertrauenswürdigen Proxy gilt als extern
         if str(ip) in self.proxies:
-            return False  # ein eingetragener Proxy selbst (ohne Absenderangabe) ist kein Heimnetz-Gerät
+            return False
         return any(ip in n for n in self.nets if n.version == ip.version)
 
     def user(self, handler):
         """Angemeldeter Benutzer dieser Anfrage oder None."""
-        m = re.search(r'(?:^|;\s*)%s=([\w-]+)' % COOKIE, handler.headers.get('Cookie') or '')
+        m = re.search(r'(?:^|;\\s*)%s=([\\w-]+)' % COOKIE, handler.headers.get('Cookie') or '')
         if not m:
             return None
         key = hashlib.sha256(m.group(1).encode()).hexdigest()
@@ -180,7 +179,7 @@ class Auth:
         return self.cookie(handler, token, SESSION_DAYS * 86400)
 
     def logout(self, handler):
-        m = re.search(r'(?:^|;\s*)%s=([\w-]+)' % COOKIE, handler.headers.get('Cookie') or '')
+        m = re.search(r'(?:^|;\\s*)%s=([\\w-]+)' % COOKIE, handler.headers.get('Cookie') or '')
         if m:
             with self.lock:
                 self.sessions.pop(hashlib.sha256(m.group(1).encode()).hexdigest(), None)
@@ -217,7 +216,7 @@ class Auth:
                 raise ValueError(_('srv.always_needs_login'))
             self.app.save(dict(self.app.cfg, auth_mode=req['mode']))
         elif action == 'set':
-            if not re.fullmatch(r'[\w.@-]{1,40}', name):
+            if not re.fullmatch(r'[\\w.@-]{1,40}', name):
                 raise ValueError(_('srv.bad_username'))
             if len(req.get('password') or '') < 8:
                 raise ValueError(_('srv.password_short'))
@@ -248,3 +247,4 @@ class Auth:
             return False
         good = hmac.new(self.secret(), ('%s|%d' % (path, exp)).encode(), hashlib.sha256).hexdigest()[:32]
         return exp > time.time() and hmac.compare_digest(good, sig or '')
+"
