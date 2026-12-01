@@ -33,7 +33,7 @@ async function saveAdsCfg(f){try{await api('/api/ads-config',{mode:f.mode.value,
 // Anmeldung für den Zugriff von außen: wann nötig, Benutzer anlegen/ändern/löschen
 async function renderAuth(a){if(!a)try{a=await api('/api/users')}catch(e){return}if(cur!='config'||!$('#authcfg'))return;
  $('#authcfg').innerHTML=`<h3>${L('auth.title')}</h3>
- <p class="muted">${L('auth.hint')} ${a.me?L('auth.as',{u:esc(a.me)})+` <a href="#" onclick="logout();return false">${L('auth.logout')}</a>`:a.local?L('auth.local')+(a.users.length?` <a href="/static/login.html">${L('login.title')}</a>`:''):''}</p>
+ <p class="muted">${L('auth.hint')} ${a.me?L('auth.as',{u:esc(a.me)})+` <a href="#" onclick="logout();return false">${L('auth.logout')}</a>`:a.local?L('auth.local')+(a.users.length?` <a href="${appUrl('/static/login.html')}">${L('login.title')}</a>`:''):''}</p>
  <div class="ed" style="margin-bottom:12px"><label class="wide">${L('auth.mode')}<select onchange="authDo({action:'mode',mode:this.value})">
   ${['external','always','off'].map(m=>`<option value="${m}" ${a.mode==m?'selected':''}>${L('auth.mode_'+m)}</option>`).join('')}</select></label>
   ${a.mode=='off'?`<p class="wide bad-t" style="margin:0">⚠ ${L('auth.off_warn')}</p>`:''}
