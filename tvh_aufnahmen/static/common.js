@@ -2,7 +2,7 @@
 let S=null,Q='';
 // Préfixe de montage derrière un reverse proxy (ex. /tvrecorder).
 const APP_BASE=(()=>{const p=location.pathname;const i=p.lastIndexOf('/static/');return i>=0?p.slice(0,i):p.replace(/\/$/,'')})();
-const appUrl=p=>APP_BASE+p;
+const appUrl=p=>{const s=String(p??'');if(!s||/^(?:[a-z][a-z\d+.-]*:|\/\/|#)/i.test(s))return s;return APP_BASE+'/'+s.replace(/^\/+/, '')};
 // Sprache: T (gewählte Sprache) und TDE (Deutsch als Rückfall) liefert /lang.js vor allen Skripten.
 // L('schluessel',{n:3}) setzt Platzhalter {n} ein. Gewählt wird je Gerät über das Cookie „lang“.
 const L=(k,v)=>{let s=(window.T||{})[k]??(window.TDE||{})[k]??k;return v?s.replace(/\{(\w+)\}/g,(m,n)=>v[n]??m):s};
